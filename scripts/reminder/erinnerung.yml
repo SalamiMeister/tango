@@ -1,0 +1,68 @@
+# Lern-Erinnerung per Push. Gehört in das PRIVATE Daten-Repo (z. B. tango-daten) unter
+#   .github/workflows/erinnerung.yml
+# Einmalig nötig: Secret VAPID_PRIVATE_KEY im Daten-Repo anlegen
+#   (GitHub → Daten-Repo → Settings → Secrets and variables → Actions → New repository secret).
+#
+# Läuft stündlich am Tag. Ob wirklich erinnert wird, entscheidet scripts/reminder/reminder.mjs
+# aus dem App-Repo: gewünschte Uhrzeit erreicht, heute noch nicht geübt, und je länger die
+# Pause, desto seltener. Von Hand starten („Run workflow“) schickt eine Test-Nachricht.
+name: Lern-Erinnerung
+
+on:
+  schedule:
+    - cron: '17 5-21 * * *' # stündlich ca. 6–22 Uhr (Winterzeit) bzw. 7–23 Uhr (Sommerzeit)
+  workflow_dispatch:
+    inputs:
+      test:
+        description: 'Jetzt eine Test-Nachricht an alle Geräte schicken'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: erinnerung
+  cancel-in-progress: false
+
+jobs:
+  erinnern:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Lerndaten holen
+        uses: actions/checkout@v4
+        with:
+          path: daten
+
+      - name: Erinnerungs-Programm aus der App holen
+        uses: actions/checkout@v4
+        with:
+          repository: SalamiMeister/tango
+          path: app
+          sparse-checkout: scripts/reminder
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+
+      - name: web-push installieren
+        working-directory: app/scripts/reminder
+        run: npm install --no-audit --no-fund --loglevel=error
+
+      - name: Erinnern (falls fällig)
+        run: node app/scripts/reminder/reminder.mjs daten ${{ inputs.test && '--test' || '' }}
+        env:
+          VAPID_PUBLIC_KEY: BJBqxLrcdadTzZQZcp3tQV8xqj0K_doWlqyU3d23oSd4GhlGNF-VwDh-5PZRi-k2Bn1uNe09dKsQkcvdu7lLSWQ
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+
+      - name: Merken, wann erinnert wurde
+        working-directory: daten
+        run: |
+          if [ -n "$(git status --porcelain tango-push-state.json)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add tango-push-state.json
+            git commit -m "Erinnerung gesendet"
+            for i in 1 2 3; do git pull --rebase --quiet && git push --quiet && break; sleep 5; done
+          fi

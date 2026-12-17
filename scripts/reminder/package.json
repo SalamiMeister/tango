@@ -1,0 +1,9 @@
+{
+  "name": "tango-reminder",
+  "private": true,
+  "description": "Lern-Erinnerung per Push (läuft im GitHub-Job des privaten Daten-Repos)",
+  "type": "module",
+  "dependencies": {
+    "web-push": "4.0.0"
+  }
+}

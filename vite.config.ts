@@ -37,6 +37,8 @@ export default defineConfig({
         // Alles, was die App braucht, wird für den Offline-Betrieb gespeichert.
         // Große Daten (Wörterbuch, Sätze, Textanalyse) NICHT – die werden erst auf Wunsch geladen.
         globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}'],
+        // Push-Benachrichtigungen (Lern-Erinnerung) empfangen und beim Antippen die App öffnen
+        importScripts: ['push-sw.js'],
         runtimeCaching: [
           {
             // Wörterbuch der Textanalyse (kuromoji): einmal laden, dann offline aus dem Speicher

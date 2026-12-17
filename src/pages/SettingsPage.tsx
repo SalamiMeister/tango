@@ -7,6 +7,7 @@ import { useToast } from '../components/Toast';
 import { downloadText, readTextFile } from '../lib/download';
 import { getPref } from '../lib/localPrefs';
 import { SyncSettings } from '../components/SyncSettings';
+import { ReminderSettings } from '../components/ReminderSettings';
 import { DataSettings } from '../components/DataSettings';
 import type { DirectionSetting, Settings } from '../types';
 
@@ -118,6 +119,7 @@ export function SettingsPage() {
       </div>
 
       <SyncSettings />
+      <ReminderSettings />
 
       <div className="card">
         <h3>Daten</h3>

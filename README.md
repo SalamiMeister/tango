@@ -184,6 +184,25 @@ werden nachgeholt. Bei Konflikten gewinnt pro Vokabel/Karte der neueste Stand.
 
 Wenn der Schlüssel abläuft: neuen Token erstellen (Schritt 2), dann **Trennen** und neu **Verbinden**. Es gehen keine Daten verloren.
 
+## 6c. Lern-Erinnerungen per Push (optional, einmalig ca. 3 Minuten)
+
+Tango kann dich per Benachrichtigung ans Üben erinnern – auch wenn die App geschlossen ist.
+Ein kleiner Job im privaten Daten-Repo schaut stündlich, ob du heute schon geübt hast:
+erst täglich (ab der gewählten Uhrzeit), bei längerer Pause immer seltener (Tag 1, 2, 3, 5, 7, 10, 14,
+dann wöchentlich), nach gut zwei Monaten gar nicht mehr. Voraussetzung: Synchronisation (6b).
+
+1. **Job ins Daten-Repo:** `scripts/reminder/erinnerung.yml` als `.github/workflows/erinnerung.yml`
+   ins private Daten-Repo legen.
+2. **Geheimen Schlüssel hinterlegen:** im Daten-Repo → *Settings → Secrets and variables → Actions →
+   New repository secret*, Name `VAPID_PRIVATE_KEY`, Wert = der geheime Push-Schlüssel
+   (liegt lokal in `.claude/vapid-geheimer-schluessel.txt`, wird nie committet).
+3. **Am Handy:** Tango (installierte App) → Mehr → Erinnerungen → *einschalten*, Uhrzeit wählen.
+4. **Testen:** Daten-Repo → *Actions → Lern-Erinnerung → Run workflow* schickt sofort eine Test-Nachricht.
+
+Kosten: keine (ca. 17 kurze Läufe am Tag, weit unter den freien 2000 Minuten im Monat).
+Die Anmeldung des Geräts liegt in `tango-push.json`, wann zuletzt erinnert wurde in
+`tango-push-state.json` – beides im privaten Daten-Repo.
+
 ## 7. Bedienung in Kürze
 
 | Wo | Was |

@@ -68,9 +68,37 @@ function makeIcon(size, cornerRatio, circleRatio) {
   ]);
 }
 
+/** Einfarbiges Symbol für die Android-Statusleiste: weißer Kreis auf transparentem Grund. */
+function makeBadge(size, circleRatio) {
+  const raw = Buffer.alloc(size * (size * 4 + 1));
+  const c = size / 2;
+  const r = size * circleRatio;
+  for (let y = 0; y < size; y++) {
+    raw[y * (size * 4 + 1)] = 0;
+    for (let x = 0; x < size; x++) {
+      const t = Math.min(1, Math.max(0, r - Math.hypot(x + 0.5 - c, y + 0.5 - c) + 0.5));
+      const o = y * (size * 4 + 1) + 1 + x * 4;
+      raw[o] = raw[o + 1] = raw[o + 2] = 255;
+      raw[o + 3] = Math.round(t * 255);
+    }
+  }
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(size, 0);
+  ihdr.writeUInt32BE(size, 4);
+  ihdr[8] = 8;
+  ihdr[9] = 6;
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk('IHDR', ihdr),
+    chunk('IDAT', deflateSync(raw)),
+    chunk('IEND', Buffer.alloc(0)),
+  ]);
+}
+
 mkdirSync('public', { recursive: true });
 writeFileSync('public/icon-192.png', makeIcon(192, 0.2, 0.27));
 writeFileSync('public/icon-512.png', makeIcon(512, 0.2, 0.27));
 writeFileSync('public/icon-maskable-512.png', makeIcon(512, 0, 0.22));
 writeFileSync('public/apple-touch-icon.png', makeIcon(180, 0, 0.25));
+writeFileSync('public/badge-96.png', makeBadge(96, 0.36));
 console.log('Icons erzeugt in public/');

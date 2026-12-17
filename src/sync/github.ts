@@ -77,6 +77,27 @@ function fromBase64(b64: string): string {
   return new TextDecoder().decode(bytes);
 }
 
+/** Beliebige (kleine) JSON-Datei im Repo lesen (data=null, wenn es sie nicht gibt). */
+export async function readJsonFile<T>(cfg: SyncConfig, path: string): Promise<{ data: T | null; sha?: string }> {
+  const url = `${repoPath(cfg)}/contents/${path.split('/').map(encodeURIComponent).join('/')}`;
+  const res = await gh(cfg, url);
+  if (res.status === 404) return { data: null };
+  if (!res.ok) throw new SyncError(`GitHub meldet Fehler ${res.status} beim Lesen.`, 'other');
+  const meta = (await res.json()) as { sha: string; content?: string };
+  return { data: JSON.parse(fromBase64(meta.content ?? '')) as T, sha: meta.sha };
+}
+
+/** Beliebige JSON-Datei im Repo schreiben. */
+export async function writeJsonFile(cfg: SyncConfig, path: string, data: unknown, sha: string | undefined, message: string): Promise<void> {
+  const url = `${repoPath(cfg)}/contents/${path.split('/').map(encodeURIComponent).join('/')}`;
+  const res = await gh(cfg, url, {
+    method: 'PUT',
+    body: JSON.stringify({ message, content: toBase64(JSON.stringify(data, null, 2) + '\n'), ...(sha ? { sha } : {}) }),
+  });
+  if (res.status === 409 || res.status === 422) throw new SyncError('Die Datei wurde gerade geändert.', 'conflict');
+  if (!res.ok) throw new SyncError(`GitHub meldet Fehler ${res.status} beim Speichern.`, 'other');
+}
+
 export interface RemoteFile {
   data: Snapshot | null;
   /** Versionskennung der Datei (für sicheres Überschreiben) */
