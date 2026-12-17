@@ -43,6 +43,9 @@ export function SettingsPage() {
   return (
     <div className="page settings">
       <h2>Einstellungen</h2>
+      <a className="settings-link card" href="#/statistik">
+        📊 Statistik <span className="muted">– Lerntage, Fortschritt, Vorschau</span>
+      </a>
 
       <div className="card">
         <h3>Lernen</h3>
@@ -81,6 +84,24 @@ export function SettingsPage() {
             onChange={(e) => update({ showKanaOnFront: e.target.checked })}
           />
           <span>Bei JP→DE die Lesung (Kana) schon auf der Vorderseite zeigen</span>
+        </label>
+      </div>
+
+      <div className="card">
+        <h3>Lesen</h3>
+        <label>
+          <span>Neue Beispielsätze pro Tag</span>
+          <input
+            type="number"
+            min={0}
+            max={100}
+            value={settings.readNewPerDay}
+            onChange={(e) => update({ readNewPerDay: Math.max(0, Number(e.target.value) || 0) })}
+          />
+        </label>
+        <label className="check">
+          <input type="checkbox" checked={settings.readTranslate} onChange={(e) => update({ readTranslate: e.target.checked })} />
+          <span>Sicher verstandene Sätze später auch ins Japanische übersetzen (DE → JP)</span>
         </label>
       </div>
 

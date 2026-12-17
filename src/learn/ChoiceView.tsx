@@ -2,7 +2,7 @@
 // Falsche Antworten bevorzugt aus derselben Lektion / Wortart.
 // Richtig = „Gut“, falsch = „Nochmal“ (fließt in FSRS ein).
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Grade, Review, Word } from '../types';
 import { meaningLabel, pickDistractors, shuffle } from '../lib/choices';
 import { hasJapaneseVoice, speakJapanese } from '../lib/speech';
@@ -10,6 +10,11 @@ import { JapaneseText, WordReveal } from './WordReveal';
 import { CardTags } from './FlashcardView';
 import { useKeys } from './useKeys';
 import type { Answered } from './useReviewSession';
+
+/** Nach richtiger Antwort so lange warten, dann automatisch zur nächsten Frage */
+const AUTO_NEXT_MS = 1000;
+/** So lange nach dem Erscheinen einer Frage werden Antworten ignoriert */
+const INPUT_LOCK_MS = 400;
 
 interface Props {
   review: Review;
@@ -24,6 +29,7 @@ interface Props {
 export function ChoiceView({ review, word, pool, listen, answered, onAnswer, onNext }: Props) {
   const [picked, setPicked] = useState<string | null>(null);
   const [voiceOk, setVoiceOk] = useState(true);
+  const correct = picked === word.id;
 
   // Antwortmöglichkeiten einmal pro Karte festlegen
   const options = useMemo(() => shuffle([word, ...pickDistractors(word, pool, 3)]), [word.id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -37,16 +43,20 @@ export function ChoiceView({ review, word, pool, listen, answered, onAnswer, onN
     return () => clearTimeout(t);
   }, [listen, word.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Richtig → nach kurzer Zeit automatisch weiter
+  // Richtig → nach kurzer Zeit automatisch weiter (ohne Weiter-Knopf, damit ein
+  // später Tipp nicht auf einer Antwort der nächsten Frage landet)
   useEffect(() => {
     if (answered && answered.grade >= 3 && picked === word.id) {
-      const t = setTimeout(onNext, 900);
+      const t = setTimeout(onNext, AUTO_NEXT_MS);
       return () => clearTimeout(t);
     }
   }, [answered, picked]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Neue Frage: Antworten erst nach kurzer Pause annehmen (Schutz vor Doppeltipp)
+  const shownAt = useRef(Date.now());
+
   function choose(w: Word) {
-    if (picked) return;
+    if (picked || Date.now() - shownAt.current < INPUT_LOCK_MS) return;
     setPicked(w.id);
     onAnswer(w.id === word.id ? 3 : 1);
   }
@@ -56,7 +66,7 @@ export function ChoiceView({ review, word, pool, listen, answered, onAnswer, onN
     if (!picked && n >= 1 && n <= options.length) {
       e.preventDefault();
       choose(options[n - 1]);
-    } else if (picked && answered && (e.key === 'Enter' || e.key === ' ')) {
+    } else if (picked && answered && !correct && (e.key === 'Enter' || e.key === ' ')) {
       e.preventDefault();
       onNext();
     } else if (listen && !picked && (e.key === ' ' || e.key.toLowerCase() === 'r')) {
@@ -64,8 +74,6 @@ export function ChoiceView({ review, word, pool, listen, answered, onAnswer, onN
       speakJapanese(word.kana);
     }
   });
-
-  const correct = picked === word.id;
 
   return (
     <>
@@ -119,11 +127,12 @@ export function ChoiceView({ review, word, pool, listen, answered, onAnswer, onN
             );
           })}
         </div>
-        {picked && answered && (
+        {picked && answered && !correct && (
           <button type="button" className="primary big" onClick={onNext}>
             Weiter (Enter)
           </button>
         )}
+        {picked && correct && <div className="auto-next" aria-hidden="true" />}
       </div>
     </>
   );

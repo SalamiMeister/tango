@@ -2,7 +2,7 @@
 // Die Daten bleiben auf dem Gerät. Jede synchronisierte Tabelle hat updated_at + deleted.
 
 import Dexie, { type Table } from 'dexie';
-import type { DictEntry, Passage, Review, SettingsRecord, Word } from './types';
+import type { DictEntry, Passage, ReadingCard, Review, SettingsRecord, Word } from './types';
 
 export interface MetaRecord {
   key: string;
@@ -14,6 +14,8 @@ export class TangoDB extends Dexie {
   reviews!: Table<Review, string>;
   passages!: Table<Passage, string>;
   settings!: Table<SettingsRecord, string>;
+  /** Lesefortschritt je Satz/Text (synchronisiert) */
+  reading!: Table<ReadingCard, string>;
   /** Hintergrund-Wörterbuch (nur lesen, nicht synchronisiert) */
   dict!: Table<DictEntry, number>;
   /** Technische Infos, z. B. welche Wörterbuch-Version installiert ist (nicht synchronisiert) */
@@ -33,6 +35,10 @@ export class TangoDB extends Dexie {
     this.version(2).stores({
       dict: '++id, *forms, pack',
       meta: 'key',
+    });
+    // Stufe 4: Lesefortschritt (FSRS je Satz/Text und Richtung)
+    this.version(3).stores({
+      reading: 'id, ref, due, updated_at',
     });
   }
 }

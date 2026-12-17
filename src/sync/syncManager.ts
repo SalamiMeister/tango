@@ -106,9 +106,14 @@ async function syncOnce(): Promise<void> {
 
       // 1. Neueres aus der Cloud lokal übernehmen
       const received =
-        plan.toLocal.words.length + plan.toLocal.reviews.length + plan.toLocal.passages.length + plan.toLocal.settings.length;
+        plan.toLocal.words.length +
+        plan.toLocal.reviews.length +
+        plan.toLocal.passages.length +
+        plan.toLocal.settings.length +
+        plan.toLocal.reading.length;
       if (received > 0) {
-        await db.transaction('rw', [db.words, db.reviews, db.passages, db.settings], async () => {
+        await db.transaction('rw', [db.words, db.reviews, db.passages, db.settings, db.reading], async () => {
+          await db.reading.bulkPut(plan.toLocal.reading);
           await db.words.bulkPut(plan.toLocal.words);
           await db.reviews.bulkPut(plan.toLocal.reviews);
           await db.passages.bulkPut(plan.toLocal.passages);
@@ -133,6 +138,7 @@ async function syncOnce(): Promise<void> {
         ...plan.toLocal.words.map((r) => r.updated_at),
         ...plan.toLocal.reviews.map((r) => r.updated_at),
         ...plan.toLocal.settings.map((r) => r.updated_at),
+        ...plan.toLocal.reading.map((r) => r.updated_at),
       );
       setPref('lastSyncedAt', newest);
       setState({ status: 'synced', lastSyncedAt: Date.now(), lastReceived: received, error: undefined });
@@ -179,12 +185,20 @@ export function startAutoSync(): void {
 
   // Lokale Änderungen beobachten → Status „ausstehend“ und Sync nach 30 s
   liveQuery(async () => {
-    const [w, r, s] = await Promise.all([
+    const [w, r, s, rd, p] = await Promise.all([
       db.words.orderBy('updated_at').last(),
       db.reviews.orderBy('updated_at').last(),
       db.settings.toArray(),
+      db.reading.orderBy('updated_at').last(),
+      db.passages.orderBy('updated_at').last(),
     ]);
-    return Math.max(w?.updated_at ?? 0, r?.updated_at ?? 0, ...s.map((x) => x.updated_at));
+    return Math.max(
+      w?.updated_at ?? 0,
+      r?.updated_at ?? 0,
+      rd?.updated_at ?? 0,
+      p?.updated_at ?? 0,
+      ...s.map((x) => x.updated_at),
+    );
   }).subscribe((maxUpdated) => {
     // Während eines Syncs schreibt der Sync selbst – das ist keine neue Änderung
     if (!getSyncConfig() || running) return;

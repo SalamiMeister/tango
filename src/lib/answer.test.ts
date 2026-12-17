@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkGerman, checkJapanese, editDistance, normalizeGerman } from './answer';
+import { checkGerman, checkJapanese, editDistance, longVowelKey, normalizeGerman, searchKey } from './answer';
 import { pickDistractors } from './choices';
 import { analyzeTable, rowsToDrafts } from './tableImport';
 import { readFileSync } from 'node:fs';
@@ -228,5 +228,24 @@ describe('pickDistractors', () => {
   });
   it('liefert weniger, wenn der Pool klein ist', () => {
     expect(pickDistractors(target, [target, pool[1]], 3)).toHaveLength(1);
+  });
+});
+
+describe('searchKey (Vokabelsuche)', () => {
+  const hit = (q: string, kana: string) => longVowelKey(kana).includes(searchKey(q)) && searchKey(q) !== '';
+  it('alle Schreibweisen langer Vokale finden dasselbe Wort', () => {
+    for (const q of ['booshi', 'boushi', 'bōshi', 'ぼうし', 'ぼおし', 'BOUSHI']) expect(hit(q, 'ぼうし')).toBe(true);
+    for (const q of ['ohayoo', 'ohayou', 'ohayō', 'ohayo']) expect(hit(q, 'おはよう')).toBe(true);
+    expect(hit('koohii', 'コーヒー')).toBe(true);
+    expect(hit('kouhii', 'コーヒー')).toBe(true);
+  });
+  it('kurz und lang bleiben verschieden, Teilsuche geht', () => {
+    expect(hit('obaasan', 'おばさん')).toBe(false);
+    expect(hit('yuuki', 'ゆき')).toBe(false);
+    expect(hit('tabe', 'たべる')).toBe(true);
+  });
+  it('nicht japanisch lesbare Eingaben ergeben keinen Schlüssel', () => {
+    expect(searchKey('Hut')).toBe('');
+    expect(searchKey('')).toBe('');
   });
 });

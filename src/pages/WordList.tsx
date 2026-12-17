@@ -7,7 +7,8 @@ import { navigate } from '../router';
 import { bulkPatchWords, softDeleteWords } from '../repo';
 import { useToast } from '../components/Toast';
 import { wordStatus } from '../lib/session';
-import { dedupe, parseLesson, romajiToKana, splitTags } from '../lib/text';
+import { dedupe, parseLesson, splitTags } from '../lib/text';
+import { longVowelKey, searchKey } from '../lib/answer';
 import { getPref, setPref } from '../lib/localPrefs';
 
 const PAGE = 200;
@@ -20,10 +21,11 @@ interface Filters {
   status: '' | 'active' | 'inactive';
 }
 
-function matches(w: Word, q: string, qKana: string): boolean {
+function matches(w: Word, q: string, qKey: string, kanaKey: string): boolean {
   if (!q) return true;
   const hay = [w.kana, w.kanji ?? '', w.romaji ?? '', ...w.meaning_de, w.note ?? '', ...w.tags].join(' ').toLowerCase();
-  return hay.includes(q) || (!!qKana && (w.kana.includes(qKana) || (w.kanji ?? '').includes(qKana)));
+  // Kana-Suche unabhängig von der Schreibweise langer Vokale (booshi = boushi = ぼうし)
+  return hay.includes(q) || (!!qKey && kanaKey.includes(qKey));
 }
 
 export function WordList() {
@@ -55,18 +57,21 @@ export function WordList() {
   );
   const tags = useMemo(() => dedupe((words ?? []).flatMap((w) => w.tags)).sort(), [words]);
 
+  // Vergleichsschlüssel je Vokabel nur einmal berechnen
+  const kanaKeys = useMemo(() => new Map((words ?? []).map((w) => [w.id, longVowelKey(w.kana)])), [words]);
+
   const filtered = useMemo(() => {
     const q = f.q.trim().toLowerCase();
-    // Suche „taberu“ findet auch たべる
-    const qKana = /^[a-z\-']+$/.test(q) ? romajiToKana(q) : '';
+    // Suche „taberu“ findet auch たべる, „booshi“ auch ぼうし
+    const qKey = searchKey(q);
     return (words ?? [])
-      .filter((w) => matches(w, q, qKana))
+      .filter((w) => matches(w, q, qKey, kanaKeys.get(w.id) ?? ''))
       .filter((w) => !f.lesson || String(w.lesson ?? '') === f.lesson)
       .filter((w) => !f.pos || w.part_of_speech === f.pos)
       .filter((w) => !f.tag || w.tags.includes(f.tag))
       .filter((w) => !f.status || (f.status === 'active' ? w.active : !w.active))
       .sort((a, b) => (a.lesson ?? 999) - (b.lesson ?? 999) || a.created_at - b.created_at || a.id.localeCompare(b.id));
-  }, [words, f]);
+  }, [words, f, kanaKeys]);
 
   if (!words) return <div className="page">Lade …</div>;
 

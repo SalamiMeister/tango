@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { isSnapshot, planSync, type Snapshot } from './syncCore';
 import type { Word } from '../types';
+import { newReadingCard } from '../lib/fsrs';
 
 function word(id: string, updated_at: number, extra: Partial<Word> = {}): Word {
   return { id, kana: id, meaning_de: [id], tags: [], active: true, created_at: 0, updated_at, deleted: false, ...extra };
@@ -43,9 +44,25 @@ describe('planSync', () => {
   it('nichts geändert → kein Upload', () => {
     const s = snap([word('a', 3)]);
     expect(planSync(s, snap([word('a', 3)]))).toEqual({
-      toLocal: { words: [], reviews: [], passages: [], settings: [] },
+      toLocal: { words: [], reviews: [], passages: [], settings: [], reading: [] },
       needsUpload: false,
     });
+  });
+
+  it('Lesefortschritt wird synchronisiert', () => {
+    const card = (u: number) => ({ ...newReadingCard('s', '42', 'jp_de', 0), updated_at: u });
+    const local = { ...snap([]), reading: [card(5)] };
+    const cloud = { ...snap([]), reading: [card(9)] };
+    expect(planSync(local, cloud).toLocal.reading.map((c) => c.updated_at)).toEqual([9]);
+    expect(planSync(cloud, local).needsUpload).toBe(true);
+  });
+
+  it('Datei einer älteren App-Version ohne Lesefortschritt: nichts geht verloren, wird ergänzt', () => {
+    const local = { ...snap([]), reading: [newReadingCard('s', '42', 'jp_de', 0)] };
+    const old = snap([]); // kein Feld „reading“
+    const p = planSync(local, old);
+    expect(p.toLocal.reading).toEqual([]);
+    expect(p.needsUpload).toBe(true);
   });
 });
 

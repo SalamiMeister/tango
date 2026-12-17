@@ -105,7 +105,7 @@ function vowelOf(kana: string): string | null {
 }
 
 /** Makron-Schreibweise auflösen: ō → oo, â → aa usw. */
-function expandMacrons(s: string): string {
+export function expandMacrons(s: string): string {
   return s
     .replace(/[āâ]/g, 'aa')
     .replace(/[īî]/g, 'ii')
@@ -134,6 +134,19 @@ export function longVowelKey(kana: string): string {
     prevVowel = ch === 'ー' ? null : vowelOf(ch);
   }
   return out;
+}
+
+/**
+ * Suchschlüssel für die Vokabelsuche: „booshi“, „boushi“, „bōshi“, ぼうし und ぼおし
+ * ergeben alle dasselbe. Liefert '' wenn die Eingabe nicht japanisch lesbar ist.
+ */
+export function searchKey(query: string): string {
+  const q = query.trim().toLowerCase();
+  if (!q) return '';
+  const kana = romajiToKana(expandMacrons(q.replace(/[\s'-]/g, '')));
+  // Romaji, die nicht vollständig in Kana umwandelbar sind (z. B. deutsche Wörter) → keine Kana-Suche
+  if (/[a-z]/.test(kana)) return '';
+  return longVowelKey(kana);
 }
 
 /**

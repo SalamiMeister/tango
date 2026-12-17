@@ -5,6 +5,7 @@ import { db } from './db';
 import {
   DEFAULT_SETTINGS,
   type Passage,
+  type ReadingCard,
   type Review,
   type Settings,
   type SettingsRecord,
@@ -117,16 +118,19 @@ export interface BackupFile {
   reviews: Review[];
   passages: unknown[];
   settings: unknown[];
+  /** Lesefortschritt (ab Version 0.4; ältere Backups haben ihn nicht) */
+  reading?: ReadingCard[];
 }
 
 export async function exportBackup(): Promise<BackupFile> {
-  const [words, reviews, passages, settings] = await Promise.all([
+  const [words, reviews, passages, settings, reading] = await Promise.all([
     db.words.toArray(),
     db.reviews.toArray(),
     db.passages.toArray(),
     db.settings.toArray(),
+    db.reading.toArray(),
   ]);
-  return { app: 'tango', format: 1, exported_at: new Date().toISOString(), words, reviews, passages, settings };
+  return { app: 'tango', format: 1, exported_at: new Date().toISOString(), words, reviews, passages, settings, reading };
 }
 
 export interface BackupResult {
@@ -145,8 +149,10 @@ export async function importBackup(data: unknown): Promise<BackupResult> {
     throw new Error('Das ist keine gültige Tango-Backup-Datei.');
   }
   const result: BackupResult = { words: 0, reviews: 0, settings: 0 };
-  await db.transaction('rw', [db.words, db.reviews, db.passages, db.settings], async () => {
+  await db.transaction('rw', [db.words, db.reviews, db.passages, db.settings, db.reading], async () => {
     const words = recordsToApply(await db.words.toArray(), file.words!, (w) => w.id);
+    const reading = recordsToApply(await db.reading.toArray(), file.reading ?? [], (r) => r.id);
+    await db.reading.bulkPut(reading);
     const reviews = recordsToApply(await db.reviews.toArray(), file.reviews!, (r) => r.id);
     const settings = recordsToApply(
       await db.settings.toArray(),
@@ -166,6 +172,10 @@ export async function importBackup(data: unknown): Promise<BackupResult> {
 }
 
 // ---------------------------------------------------------------- Lesetexte
+
+export async function saveReadingCard(c: ReadingCard): Promise<void> {
+  await db.reading.put(c);
+}
 
 export async function savePassage(p: Passage): Promise<void> {
   await db.passages.put({ ...p, updated_at: Date.now() });

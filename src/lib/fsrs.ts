@@ -3,7 +3,7 @@
 // mit Date-Objekten. Die Funktionen hier übersetzen zwischen beiden Welten.
 
 import { createEmptyCard, fsrs, type Card, type Grade as FsrsGrade, State } from 'ts-fsrs';
-import type { Direction, Grade, Review } from '../types';
+import type { Direction, FsrsState, Grade, ReadingCard, Review } from '../types';
 
 // Ziel: 90 % der Karten sollen bei Fälligkeit noch gewusst werden.
 // "fuzz" streut die Intervalle leicht, damit sich Karten nicht stapeln.
@@ -22,8 +22,8 @@ export function reviewId(wordId: string, direction: Direction): string {
   return `${wordId}:${direction}`;
 }
 
-/** Review-Datensatz → ts-fsrs-Karte */
-export function toCard(r: Review): Card {
+/** Lernstand (Vokabel oder Lesekarte) → ts-fsrs-Karte */
+export function toCard(r: FsrsState): Card {
   return {
     due: new Date(r.due),
     stability: r.stability,
@@ -65,8 +65,26 @@ export function newReview(wordId: string, direction: Direction, now: number): Re
   };
 }
 
+/** Neuer Lernstand für einen Satz/Text (Lesen jp_de oder Übersetzen de_jp). */
+export function newReadingCard(kind: ReadingCard['kind'], ref: string, direction: Direction, now: number): ReadingCard {
+  return {
+    id: readingCardId(kind, ref, direction),
+    kind,
+    ref,
+    direction,
+    ...fromCard(createEmptyCard(new Date(now))),
+    history: [],
+    updated_at: now,
+    deleted: false,
+  };
+}
+
+export function readingCardId(kind: ReadingCard['kind'], ref: string, direction: Direction): string {
+  return `${kind}:${ref}:${direction}`;
+}
+
 /** Bewertet eine Karte und liefert den neuen Lernstand (das Original bleibt unverändert). */
-export function rateReview(r: Review, grade: Grade, now: number): Review {
+export function rateReview<T extends FsrsState & { updated_at: number }>(r: T, grade: Grade, now: number): T {
   // Falls die Uhr eines Geräts nachgeht: nie „vor“ der letzten Bewertung bewerten (FSRS bricht sonst ab).
   now = Math.max(now, r.last_review ?? 0);
   const result = scheduler.next(toCard(r), new Date(now), grade as FsrsGrade);
@@ -75,11 +93,11 @@ export function rateReview(r: Review, grade: Grade, now: number): Review {
     ...fromCard(result.card),
     history: [...r.history, { t: now, r: grade, s: r.state }],
     updated_at: now,
-  };
+  } as T;
 }
 
 /** Für jede Bewertung: in wie vielen Millisekunden wäre die Karte wieder fällig? */
-export function previewIntervals(r: Review, now: number): Record<Grade, number> {
+export function previewIntervals(r: FsrsState, now: number): Record<Grade, number> {
   const out = {} as Record<Grade, number>;
   now = Math.max(now, r.last_review ?? 0);
   for (const g of [1, 2, 3, 4] as Grade[]) {

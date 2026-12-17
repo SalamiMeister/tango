@@ -13,10 +13,12 @@ import { ReadingList } from './pages/ReadingList';
 import { ReadingView } from './pages/ReadingView';
 import { NewText } from './pages/NewText';
 import { PromptPage } from './pages/PromptPage';
+import { ReadingSession } from './pages/ReadingSession';
 import { QuickAdd } from './components/QuickAdd';
 import { QuickAddContext } from './components/quickAddContext';
 import { SyncBadge } from './components/SyncBadge';
 import { SyncSetup } from './pages/SyncSetup';
+import { Stats } from './pages/Stats';
 import type { WordDraft } from './types';
 
 const NAV = [
@@ -33,7 +35,8 @@ export function App() {
   // null = geschlossen, sonst offen (ggf. mit Vorbelegung)
   const [quickAdd, setQuickAdd] = useState<Partial<WordDraft> | null>(null);
   const [section, id, sub] = route.parts;
-  const learning = section === 'lernen';
+  // Lerneinheiten (auch „Heute lesen“) ohne Navigation unten, damit nichts die Knöpfe verdeckt
+  const learning = section === 'lernen' || (section === 'lesen' && id === 'heute');
   const readingDetail = section === 'lesen' && !!id;
   const pathKey = route.parts.join('/');
   const openQuickAdd = useCallback((initial?: Partial<WordDraft>) => setQuickAdd(initial ?? {}), []);
@@ -76,11 +79,15 @@ export function App() {
     case 'lesen':
       if (id === 'neu') page = <NewText />;
       else if (id === 'prompt') page = <PromptPage />;
+      else if (id === 'heute') page = <ReadingSession route={route} />;
       else if ((id === 'text' || id === 'satz') && sub) page = <ReadingView kind={id} id={sub} />;
       else page = <ReadingList route={route} />;
       break;
     case 'einstellungen':
       page = <SettingsPage />;
+      break;
+    case 'statistik':
+      page = <Stats />;
       break;
     case 'sync':
       page = <SyncSetup route={route} />;

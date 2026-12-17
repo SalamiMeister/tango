@@ -97,15 +97,25 @@ export function Home() {
               Tagesziel erreicht ✓ – {Math.min(EXTRA_NEW_BATCH, stats.heldBack)} weitere neue lernen
             </button>
           )}
+          {stats.canExtra && total === 0 && (
+            <p className="muted small center-text">Oder in einem anderen Modus:</p>
+          )}
 
-          {/* Andere Modi mit einem Tipp (gleiche Karten, andere Abfrage) */}
+          {/* Andere Modi mit einem Tipp (gleiche Karten, andere Abfrage).
+              Ist alles erledigt, aber das Tagesziel erreicht, starten sie eine Zusatzrunde. */}
           <div className="mode-chips">
             {MODES.filter((m) => m.id !== 'karten').map((m) => (
               <button
                 key={m.id}
                 type="button"
-                onClick={() => navigate(`/lernen?modus=${m.id}`)}
-                disabled={m.fsrs && total === 0}
+                onClick={() =>
+                  navigate(
+                    m.fsrs && total === 0 && stats.canExtra
+                      ? `/lernen?modus=${m.id}&extraNeu=${EXTRA_NEW_BATCH}`
+                      : `/lernen?modus=${m.id}`,
+                  )
+                }
+                disabled={m.fsrs && total === 0 && !stats.canExtra}
               >
                 {m.short}
               </button>
@@ -130,6 +140,9 @@ export function Home() {
               <span>{stats.streak === 1 ? 'Tag in Folge' : 'Tage in Folge'}</span>
             </div>
           </div>
+          <a className="home-stats-link" href="#/statistik">
+            Statistik ansehen ›
+          </a>
 
           <details className="card">
             <summary>Gezielt lernen</summary>

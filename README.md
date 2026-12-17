@@ -5,7 +5,7 @@ Läuft im Browser auf Handy und PC, funktioniert offline, lernt mit Spaced Repet
 
 Die verbindliche Planung steht in [SPEC.md](SPEC.md), technische Entscheidungen in [ENTSCHEIDUNGEN.md](ENTSCHEIDUNGEN.md).
 
-**Stand: Stufe 3** – Schnelleingabe, Import, Backup, Vokabelliste, Karteikarten mit FSRS, offlinefähig (Stufe 1); Synchronisation über ein privates GitHub-Repo, Multiple Choice, Eintippen, Hören, Zuordnen, Wischgesten (Stufe 2); Wörterbuch mit Vorschlägen beim Eingeben und Ergänzung beim Import, Lesen mit Beispielsätzen, eigenen Texten und KI-Prompt (Stufe 3).
+**Stand: Stufe 4** – Schnelleingabe, Import, Backup, Vokabelliste, Karteikarten mit FSRS, offlinefähig (Stufe 1); Synchronisation über ein privates GitHub-Repo, Multiple Choice, Eintippen, Hören, Zuordnen, Wischgesten (Stufe 2); Wörterbuch mit Vorschlägen beim Eingeben und Ergänzung beim Import, Lesen mit Beispielsätzen, eigenen Texten und KI-Prompt (Stufe 3); Statistik, Lesefortschritt mit FSRS („Heute lesen“), Schwierigkeitsstufen, Übersetzungsaufgaben DE → JP, Zusatzrunden über das Tagesziel hinaus (Stufe 4).
 
 Online: **https://salamimeister.github.io/tango/**
 
@@ -193,6 +193,8 @@ Wenn der Schlüssel abläuft: neuen Token erstellen (Schritt 2), dann **Trennen*
 | Import (über „Vokabeln“) | Zeilen aus Excel/Google Sheets einfügen oder CSV wählen → Spalten werden erraten, per Auswahlfeld korrigierbar → Import. Mit Wörterbuch werden fehlende Kanji, Bedeutungen und Wortarten ergänzt (nur wenn eindeutig). |
 | Vokabeln | Suchen (auch per Romaji), filtern, antippen zum Bearbeiten, Häkchen für Massenbearbeitung. |
 | Lesen | **Beispielsätze**: Tatoeba-Sätze, die du mit deinen Vokabeln lesen kannst (Standard ≥ 90 % bekannt). **Meine Texte**: eigene Texte einfügen oder per „Prompt für KI“ von Claude schreiben lassen. Wort antippen → Lesung, Bedeutung, „Übernehmen“. Furigana ein/aus, Vorlesen, Übersetzung auf Tipp. |
+| Heute lesen | Jeden Tag 5 neue Sätze (einstellbar), die zu deinen Vokabeln passen – am liebsten mit genau einem neuen Wort – plus fällige Wiederholungen. Bewertung „Nicht verstanden / Teilweise / Verstanden / Leicht“ → FSRS plant die Wiederholung. Sicher verstandene Sätze kommen später als Übersetzungsaufgabe DE → JP (Selbstbewertung, getroffene Wörter werden markiert). Schwierigkeit leicht/mittel/schwer aus Länge, unbekannten Wörtern und Kanji. |
+| Statistik | Lerntage-Kalender, Serie, ausgelassene Tage, Fortschritt neu/lernt/sicher (gesamt und je Lektion), neue Vokabeln pro Woche, Trefferquote, Lesefortschritt, Vorschau der nächsten 7 Tage. Über „Statistik ansehen“ auf dem Startbildschirm oder unter „Mehr“. |
 | Mehr → Wörterbuch & Lesedaten | Wörterbuch (~1 MB) laden – danach Vorschläge beim Tippen. Optional erweitertes Wörterbuch (~15 MB), Beispielsätze (~5 MB), Textanalyse (~17 MB, für eigene Texte). |
 | Mehr | Tageslimit, Einheitsgröße, Richtung, Farbschema, Backup. |
 
@@ -245,7 +247,7 @@ src/
   learn/              Lernmodi (Karteikarte, Auswahl, Eintippen, Hören, Zuordnen) + Ablauf einer Einheit
   sync/               Synchronisation über GitHub (syncCore = Zusammenführen, github = API, syncManager = wann)
   dict/               Wörterbuch (dictCore = Suche/Sortierung/Import-Ergänzung, dict = Laden und Datenbank)
-  reading/            Lesen (readingCore = Bekanntheitsquote/Furigana/Prompt, tokenizer = kuromoji, tatoeba)
+  reading/            Lesen (readingCore = Bekanntheitsquote/Furigana/Prompt, readingQueue = Schwierigkeit/„Heute lesen“/Abgleich, tokenizer = kuromoji, tatoeba)
   lib/
     answer.ts         Prüfung getippter Antworten
     choices.ts        falsche Antworten für Multiple Choice

@@ -71,14 +71,8 @@ export interface RatingEntry {
   s: number;
 }
 
-/**
- * Lernstand einer Vokabel in EINER Richtung (FSRS-Zustand).
- * id = "<word_id>:<direction>", damit zwei Geräte dieselbe id erzeugen.
- */
-export interface Review extends SyncFields {
-  id: string;
-  word_id: string;
-  direction: Direction;
+/** FSRS-Lernstand – gemeinsam für Vokabeln (Review) und Lesekarten (ReadingCard). */
+export interface FsrsState {
   /** Wann die Karte wieder fällig ist */
   due: number;
   stability: number;
@@ -91,6 +85,30 @@ export interface Review extends SyncFields {
   state: number;
   last_review: number | null;
   history: RatingEntry[];
+}
+
+/**
+ * Lernstand einer Vokabel in EINER Richtung (FSRS-Zustand).
+ * id = "<word_id>:<direction>", damit zwei Geräte dieselbe id erzeugen.
+ */
+export interface Review extends SyncFields, FsrsState {
+  id: string;
+  word_id: string;
+  direction: Direction;
+}
+
+/**
+ * Lernstand eines Satzes (Tatoeba) oder eigenen Textes beim Lesen bzw. Übersetzen.
+ * jp_de = lesen/verstehen (Japanisch → Deutsch), de_jp = ins Japanische übersetzen.
+ * id = "<kind>:<ref>:<direction>", z. B. "s:12345:jp_de" – auf allen Geräten gleich.
+ */
+export interface ReadingCard extends SyncFields, FsrsState {
+  id: string;
+  /** s = Beispielsatz (Tatoeba), p = eigener Text */
+  kind: 's' | 'p';
+  /** Tatoeba-Satznummer bzw. id des eigenen Textes */
+  ref: string;
+  direction: Direction;
 }
 
 /**
@@ -147,6 +165,10 @@ export interface Settings {
   /** Bei JP→DE die Lesung (Kana) schon auf der Vorderseite zeigen */
   showKanaOnFront: boolean;
   theme: 'system' | 'light' | 'dark';
+  /** Lesen: neue Beispielsätze pro Tag */
+  readNewPerDay: number;
+  /** Lesen: Sätze später auch ins Japanische übersetzen (DE → JP) */
+  readTranslate: boolean;
 }
 
 export interface SettingsRecord extends SyncFields {
@@ -160,4 +182,6 @@ export const DEFAULT_SETTINGS: Settings = {
   direction: 'both',
   showKanaOnFront: true,
   theme: 'system',
+  readNewPerDay: 5,
+  readTranslate: true,
 };

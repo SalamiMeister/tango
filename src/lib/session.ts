@@ -1,6 +1,6 @@
 // Zusammenstellung einer Lerneinheit und Zählwerte für den Startbildschirm (pur).
 
-import type { DirectionSetting, PartOfSpeech, Review, Settings, Word } from '../types';
+import type { DirectionSetting, FsrsState, PartOfSpeech, Review, Settings, Word } from '../types';
 import { STATE } from './fsrs';
 
 /** Karten in der Lernphase, die in den nächsten 20 Min fällig werden, dürfen schon jetzt kommen. */
@@ -57,7 +57,7 @@ export function countNewToday(reviews: Review[], now: number): number {
 }
 
 /** Ist die Karte (keine neue) jetzt fällig? */
-export function isDue(r: Review, now: number): boolean {
+export function isDue(r: FsrsState, now: number): boolean {
   if (r.state === STATE.New) return false;
   const inLearning = r.state === STATE.Learning || r.state === STATE.Relearning;
   return r.due <= now + (inLearning ? LEARN_AHEAD_MS : 0);
@@ -143,12 +143,12 @@ export function canLearnExtraNew(parts: QueueParts): boolean {
  * Baut die Kartenliste für eine Lerneinheit: zuerst Fälliges, dann Neues,
  * wobei neue Karten gleichmäßig zwischen die Wiederholungen gemischt werden.
  */
-export function buildSessionQueue(parts: Pick<QueueParts, 'due' | 'fresh'>, size: number): Review[] {
+export function buildSessionQueue<T>(parts: { due: T[]; fresh: T[] }, size: number): T[] {
   const due = parts.due.slice(0, size);
   const fresh = parts.fresh.slice(0, Math.max(0, size - due.length));
   if (due.length === 0) return fresh;
   if (fresh.length === 0) return due;
-  const out: Review[] = [];
+  const out: T[] = [];
   const step = (due.length + fresh.length) / fresh.length;
   let fi = 0;
   let di = 0;
