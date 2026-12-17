@@ -19,6 +19,7 @@ import { QuickAddContext } from './components/quickAddContext';
 import { SyncBadge } from './components/SyncBadge';
 import { SyncSetup } from './pages/SyncSetup';
 import { Stats } from './pages/Stats';
+import { MilestoneWatcher } from './components/MilestoneWatcher';
 import type { WordDraft } from './types';
 
 const NAV = [
@@ -123,6 +124,8 @@ export function App() {
         )}
 
         {quickAdd && <QuickAdd initial={quickAdd} onClose={() => setQuickAdd(null)} />}
+        {/* Meilensteine feiern – aber nie mitten in einer Lerneinheit */}
+        {!learning && <MilestoneWatcher />}
       </div>
     </QuickAddContext.Provider>
   );

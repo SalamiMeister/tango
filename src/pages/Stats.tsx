@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import { useReviews, useWords } from '../hooks';
 import { navigate } from '../router';
 import { problemWordIds } from '../lib/session';
+import type { Milestone } from '../lib/milestones';
 import { useReadingCards } from '../reading/ReadingParts';
 import { readStatus } from '../reading/readingQueue';
 import {
@@ -17,6 +18,7 @@ import {
   weeklyProgress,
   type StatusCounts,
 } from '../lib/stats';
+import { milestones, nextGoals } from '../lib/milestones';
 
 const WEEKDAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 
@@ -29,6 +31,51 @@ function weekdayName(t: number, i: number): string {
   if (i === 0) return 'heute';
   if (i === 1) return 'morgen';
   return WEEKDAYS[(new Date(t).getDay() + 6) % 7];
+}
+
+function Milestones({ list }: { list: Milestone[] }) {
+  const goals = nextGoals(list);
+  const done = list.filter((m) => m.achieved).reverse();
+  return (
+    <section className="card">
+      <h3>Meilensteine</h3>
+      {goals.length > 0 && (
+        <>
+          <h4>Als Nächstes</h4>
+          <ul className="goal-list">
+            {goals.map((m) => (
+              <li key={m.id}>
+                <span className="goal-icon">{m.icon}</span>
+                <span className="goal-text">
+                  {m.title}
+                  <span className="goal-bar">
+                    <span style={{ width: `${Math.min(100, (m.value / m.target) * 100)}%` }} />
+                  </span>
+                </span>
+                <span className="muted small">
+                  {m.value.toLocaleString('de-DE')}/{m.target.toLocaleString('de-DE')}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {done.length > 0 ? (
+        <>
+          <h4>Erreicht ({done.length})</h4>
+          <div className="badge-list">
+            {done.map((m) => (
+              <span key={m.id} className="badge-chip">
+                {m.icon} {m.title}
+              </span>
+            ))}
+          </div>
+        </>
+      ) : (
+        <p className="muted small">Noch keiner – der erste kommt nach 10 gelernten Wörtern.</p>
+      )}
+    </section>
+  );
 }
 
 /** Gestapelter Balken neu / lernt / sicher */
@@ -62,6 +109,7 @@ export function Stats() {
       retention: retention(reviews, now),
       forecast: forecast(words, reviews, now),
       problems: problemWordIds(reviews).size,
+      milestones: milestones({ words, reviews, reading, now }),
       reading: {
         read: read.length,
         sicher: read.filter((c) => readStatus(c) === 'sicher').length,
@@ -124,6 +172,9 @@ export function Stats() {
           {a.totalDays} Lerntage und {a.totalRatings} Bewertungen insgesamt · heute {a.today}
         </p>
       </section>
+
+      {/* ---------- Meilensteine ---------- */}
+      <Milestones list={data.milestones} />
 
       {/* ---------- Fortschritt ---------- */}
       <section className="card">

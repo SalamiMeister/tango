@@ -16,6 +16,7 @@ import { navigate } from '../router';
 import { analyzeTable, rowsToDrafts } from '../lib/tableImport';
 import { applyImport, previewImport } from '../repo';
 import { useToast } from '../components/Toast';
+import { SakuraTree } from '../components/SakuraTree';
 import exampleCsv from '../../examples/beispiel-vokabeln.csv?raw';
 import type { DirectionSetting } from '../types';
 
@@ -84,12 +85,21 @@ export function Home() {
         </div>
       ) : (
         <>
+          {words && reviews && <SakuraTree words={words} reviews={reviews} />}
+
           <button type="button" className="primary huge" onClick={() => navigate('/lernen')} disabled={total === 0}>
             {total > 0 ? `Lernen (${total})` : 'Alles erledigt 🎉'}
             <small>
               {stats.due} fällig · {stats.fresh} neu
             </small>
           </button>
+
+          {/* Für Tage ohne Lust: winzige Runde, zählt trotzdem als Lerntag */}
+          {total > 0 && (
+            <button type="button" className="mini-round" onClick={() => navigate('/lernen?mini=1')}>
+              Wenig Lust? Nur 5 Karten <span>(≈ 2 Min.)</span>
+            </button>
+          )}
 
           {/* Tagesziel für neue erreicht → auf Wunsch trotzdem weitere neue */}
           {stats.canExtra && (

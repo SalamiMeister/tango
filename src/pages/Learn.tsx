@@ -13,12 +13,14 @@ import { FlashcardView } from '../learn/FlashcardView';
 import { ChoiceView } from '../learn/ChoiceView';
 import { TypingView } from '../learn/TypingView';
 import { MatchGame } from '../learn/MatchGame';
+import { SprintGame } from '../learn/SprintGame';
 import { useKeys } from '../learn/useKeys';
 import { EXTRA_NEW_BATCH, type SessionFilter } from '../lib/session';
 
 export function Learn({ route }: { route: Route }) {
   const mode = modeFromRoute(route);
   if (mode === 'zuordnen') return <MatchPage route={route} />;
+  if (mode === 'sprint') return <SprintGame />;
   return <ReviewPage route={route} mode={mode} />;
 }
 
@@ -99,6 +101,32 @@ function ReviewPage({ route, mode }: { route: Route; mode: Mode }) {
           </button>
           <button type="button" className="big" onClick={() => navigate('/')}>
             Zum Start
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // --- Mini-Runde geschafft: noch 5, normal weiter oder fertig – alles ist okay
+  if (s.finished && s.mini) {
+    return (
+      <div className="page center">
+        <h2>Mini-Runde geschafft! 🌸</h2>
+        <p>{s.done} Karten – dein Lerntag zählt.</p>
+        <p className="muted">Mehr ist schön, muss aber nicht sein.</p>
+        <div className="bottom-actions">
+          {leftRegular > 0 && (
+            <button type="button" className="primary big" onClick={() => s.restart()}>
+              Noch 5 Karten
+            </button>
+          )}
+          {leftRegular > 0 && (
+            <button type="button" className="big" onClick={() => navigate(regularPath(route))}>
+              Normal weiterlernen ({leftRegular})
+            </button>
+          )}
+          <button type="button" className={leftRegular > 0 ? 'big' : 'primary big'} onClick={() => navigate('/')}>
+            Fertig
           </button>
         </div>
       </div>

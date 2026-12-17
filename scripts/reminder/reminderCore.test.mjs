@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { activity, daysBetween, decide, localDay, localHour, message, SCHEDULE, streakUntilYesterday, summary } from './reminderCore.mjs';
+import { activity, daysBetween, decide, decideWeekly, localDay, localHour, localWeekday, message, SCHEDULE, streakUntilYesterday, summary, weeklyMessage, weekSummary } from './reminderCore.mjs';
 
 const TZ = 'Europe/Berlin';
 // 17.12.2026, 19:20 Uhr in Berlin (= 18:20 UTC)
@@ -87,5 +87,44 @@ describe('summary und message', () => {
     expect(message({ idle: 7, streak: 0, sum }).body).toBe('14 Karten warten auf dich – fang einfach mit ein paar an.');
     expect(message({ idle: 28, streak: 0, sum }).body).toMatch(/Seit 4 Wochen Pause/);
     expect(message({ idle: 1, streak: 0, sum: { due: 0, fresh: 0, reading: 0 } }).body).toBe('Ein paar Minuten Japanisch?');
+  });
+});
+
+describe('Wochenrückblick', () => {
+  // Sonntag, 20.12.2026, 19:30 Berlin
+  const SUN = Date.UTC(2026, 11, 20, 18, 30);
+  const snapshot = {
+    reviews: [
+      // neu in dieser Woche (Di + Mi)
+      { word_id: 'a', deleted: false, history: [{ t: SUN - 5 * DAY }, { t: SUN - 4 * DAY }] },
+      // alt, aber diese Woche wiederholt (Mi)
+      { word_id: 'b', deleted: false, history: [{ t: SUN - 30 * DAY }, { t: SUN - 4 * DAY }] },
+      // nur letzte Woche
+      { word_id: 'c', deleted: false, history: [{ t: SUN - 8 * DAY }] },
+    ],
+    reading: [{ direction: 'jp_de', deleted: false, history: [{ t: SUN - 1 * DAY }] }],
+  };
+
+  it('Wochentag und Woche ab Montag', () => {
+    expect(localWeekday(SUN, TZ)).toBe(7);
+    expect(localWeekday(NOW, TZ)).toBe(4); // Donnerstag
+    expect(weekSummary(snapshot, SUN, TZ)).toEqual({ days: 3, ratings: 4, newWords: 1, sentences: 1, practicedToday: false });
+  });
+
+  it('nur sonntags ab der Uhrzeit, einmal', () => {
+    expect(decideWeekly({ now: SUN, tz: TZ, hour: 19, lastWeekly: null })).toBe(true);
+    expect(decideWeekly({ now: SUN, tz: TZ, hour: 20, lastWeekly: null })).toBe(false);
+    expect(decideWeekly({ now: SUN, tz: TZ, hour: 19, lastWeekly: '2026-12-20' })).toBe(false);
+    expect(decideWeekly({ now: NOW, tz: TZ, hour: 19, lastWeekly: null })).toBe(false);
+  });
+
+  it('Text', () => {
+    const m = weeklyMessage({ days: 3, ratings: 4, newWords: 1, sentences: 1, practicedToday: false }, { due: 7 });
+    expect(m.title).toBe('Deine Woche 🌸');
+    expect(m.body).toBe('3 Lerntage, 4 Karten, 1 neues Wort, 1 Satz gelesen. Dein Bäumchen hat 1 neue Knospe 🌸 Heute warten noch 7 Karten.');
+    expect(weeklyMessage({ days: 6, ratings: 300, newWords: 0, sentences: 0, practicedToday: true }, { due: 7 })).toEqual({
+      title: 'Starke Woche! 🎉',
+      body: '6 Lerntage, 300 Karten.',
+    });
   });
 });

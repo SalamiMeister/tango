@@ -790,14 +790,15 @@ textarea.paste {
 /* ---------- Modus-Knöpfe auf dem Startbildschirm ---------- */
 .mode-chips {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
   margin-top: 10px;
 }
 .mode-chips button {
   min-height: 44px;
-  padding: 6px 4px;
-  font-size: 0.9rem;
+  padding: 6px 2px;
+  font-size: 0.85rem;
+  min-width: 0;
 }
 /* Multiple Choice: kleiner Balken „gleich geht's weiter“ nach richtiger Antwort */
 .auto-next {
@@ -1614,4 +1615,260 @@ a.settings-link span {
 .section-title {
   font-size: 0.95rem;
   margin: 20px 0 4px;
+}
+
+/* ---------- Mini-Runde (Tage ohne Lust) ---------- */
+button.mini-round {
+  width: 100%;
+  margin-top: 10px;
+  background: transparent;
+  border-style: dashed;
+}
+button.mini-round span {
+  color: var(--muted);
+  font-size: 0.9em;
+}
+
+/* ---------- 60-Sekunden-Sprint ---------- */
+.sprint-intro,
+.sprint-result {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.sprint-icon {
+  font-size: 3rem;
+}
+.sprint-score {
+  font-size: 3.5rem;
+  font-weight: 700;
+  color: var(--accent);
+  line-height: 1;
+}
+.sprint-missed {
+  width: 100%;
+  text-align: left;
+  margin: 10px 0;
+}
+.sprint-missed ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+.sprint-bar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--border);
+  overflow: hidden;
+  margin: 4px 0 8px;
+}
+.sprint-bar > div {
+  height: 100%;
+  background: var(--good);
+  transition: width 0.1s linear;
+}
+.sprint-bar > div.low {
+  background: var(--again);
+}
+.sprint-status {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 8px;
+}
+.sprint-status b {
+  font-size: 1.3rem;
+}
+.sprint-combo {
+  color: var(--muted);
+}
+.sprint-combo.m2 b {
+  color: var(--hard);
+}
+.sprint-combo.m3 b {
+  color: var(--accent);
+  animation: pulse 0.6s ease-in-out infinite alternate;
+}
+@keyframes pulse {
+  from { opacity: 0.7; }
+  to { opacity: 1; }
+}
+.flashcard.sprint-card {
+  flex: 0 1 auto;
+  min-height: 140px;
+}
+
+/* ---------- Meilensteine ---------- */
+.goal-list {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.goal-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.goal-icon {
+  font-size: 1.4rem;
+}
+.goal-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.goal-bar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--border);
+  overflow: hidden;
+}
+.goal-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--good);
+}
+.badge-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.badge-chip {
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 0.85rem;
+  background: var(--bg);
+}
+.milestone-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  overflow: hidden;
+}
+.milestone-card {
+  position: relative;
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 24px 20px 18px;
+  width: min(380px, 100%);
+  text-align: center;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+  animation: pop-in 0.35s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.milestone-card h2 {
+  margin: 0 0 12px;
+}
+.milestone-icon {
+  font-size: 3.5rem;
+  line-height: 1.1;
+}
+.milestone-more {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 14px;
+  color: var(--muted);
+}
+@keyframes pop-in {
+  from { transform: scale(0.7); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+.petals span {
+  position: absolute;
+  top: -40px;
+  font-size: 1.4rem;
+  animation: petal-fall linear infinite;
+  pointer-events: none;
+}
+@keyframes petal-fall {
+  from { transform: translateY(0) rotate(0deg); opacity: 1; }
+  to { transform: translateY(110vh) translateX(40px) rotate(320deg); opacity: 0.6; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .petals { display: none; }
+  .milestone-card { animation: none; }
+}
+
+/* ---------- Sakura-Bäumchen ---------- */
+button.sakura {
+  display: block;
+  width: 100%;
+  padding: 0 0 10px;
+  margin-bottom: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  text-align: center;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  overflow: hidden;
+}
+.sakura svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 190px;
+}
+.sakura .branches line {
+  stroke: #7a5240;
+  stroke-linecap: round;
+}
+.sakura .branches.young line {
+  stroke: #6f8f4a;
+}
+.sakura .ground {
+  fill: #8fae6a;
+  opacity: 0.55;
+}
+.sakura .seed {
+  fill: #8a5f48;
+}
+.sakura .bud {
+  fill: #c9577c;
+}
+.sakura .fall {
+  animation: sakura-fall 7s linear infinite;
+  opacity: 0;
+}
+.sakura .fall.f1 {
+  animation-delay: 2.3s;
+}
+.sakura .fall.f2 {
+  animation-delay: 4.6s;
+}
+@keyframes sakura-fall {
+  0% { opacity: 0; translate: 0 0; rotate: 0deg; }
+  10% { opacity: 1; }
+  80% { opacity: 0.9; }
+  100% { opacity: 0; translate: 25px 70px; rotate: 200deg; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sakura .falling { display: none; }
+}
+.sakura-caption {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-size: 0.9rem;
+}
+.sakura-caption .watered {
+  color: var(--good);
+}
+.sakura-info {
+  text-align: left;
+  padding: 8px 14px 0;
+}
+.sakura-info p {
+  margin: 6px 0;
 }

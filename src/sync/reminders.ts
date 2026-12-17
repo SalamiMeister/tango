@@ -23,6 +23,8 @@ export interface PushDevice {
   tz: string;
   created: number;
   enabled: boolean;
+  /** Sonntags Wochenrückblick (Standard: an) */
+  weekly?: boolean;
   subscription: PushSubscriptionJSON;
 }
 
@@ -76,6 +78,10 @@ export function reminderHour(): number {
   return getPref<number>('pushHour', 19);
 }
 
+export function reminderWeekly(): boolean {
+  return getPref<boolean>('pushWeekly', true);
+}
+
 function requireSync(): SyncConfig {
   const cfg = getSyncConfig();
   if (!cfg) throw new Error('Erinnerungen brauchen die Synchronisation (Mehr → Synchronisation einrichten).');
@@ -98,7 +104,7 @@ async function updatePushFile(cfg: SyncConfig, change: (f: PushFile) => PushFile
 }
 
 /** Erinnerungen auf diesem Gerät einschalten (fragt nach der Erlaubnis für Benachrichtigungen). */
-export async function enableReminders(hour: number): Promise<void> {
+export async function enableReminders(hour: number, weekly = reminderWeekly()): Promise<void> {
   const cfg = requireSync();
   const permission = await Notification.requestPermission();
   if (permission !== 'granted') {
@@ -116,6 +122,7 @@ export async function enableReminders(hour: number): Promise<void> {
     tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Berlin',
     created: Date.now(),
     enabled: true,
+    weekly,
     subscription: sub.toJSON(),
   };
   await updatePushFile(
@@ -138,6 +145,18 @@ export async function setReminderHour(hour: number): Promise<void> {
     cfg,
     (f) => ({ devices: f.devices.map((d) => (d.id === id ? { ...d, hour } : d)) }),
     `Erinnerung um ${hour} Uhr`,
+  );
+}
+
+/** Wochenrückblick am Sonntag an/aus (nur wenn angemeldet). */
+export async function setReminderWeekly(weekly: boolean): Promise<void> {
+  setPref('pushWeekly', weekly);
+  const cfg = requireSync();
+  const id = deviceId();
+  await updatePushFile(
+    cfg,
+    (f) => ({ devices: f.devices.map((d) => (d.id === id ? { ...d, weekly } : d)) }),
+    weekly ? 'Wochenrückblick an' : 'Wochenrückblick aus',
   );
 }
 

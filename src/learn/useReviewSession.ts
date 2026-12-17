@@ -12,7 +12,7 @@ import { rateReview } from '../lib/fsrs';
 import { buildSessionQueue, LEARN_AHEAD_MS, nextDueAt, queueParts, type SessionFilter } from '../lib/session';
 import { loadSettings, saveReview } from '../repo';
 import type { Route } from '../router';
-import { filterFromRoute, type Mode } from './modes';
+import { filterFromRoute, isMini, MINI_SIZE, type Mode } from './modes';
 import { requestSync } from '../sync/syncManager';
 
 interface Snapshot {
@@ -52,11 +52,14 @@ export function useReviewSession(route: Route, mode: Mode) {
   const [nextDue, setNextDue] = useState<number | undefined>();
   const [outlook, setOutlook] = useState<Outlook | null>(null);
   const filterRef = useRef<SessionFilter | null>(null);
+  /** Karten pro Einheit (Mini-Runde: 5) */
+  const [size, setSize] = useState(20);
   // Zählt jede Änderung der aktuellen Karte hoch, damit Ansichten sich zurücksetzen
   const [cardKey, setCardKey] = useState(0);
   const undoStack = useRef<Snapshot[]>([]);
   const busy = useRef(false);
   const routeKey = route.query.toString();
+  const mini = isMini(route);
 
   /** Lädt eine neue Einheit aus der Datenbank. */
   const restart = useCallback(async () => {
@@ -69,7 +72,9 @@ export function useReviewSession(route: Route, mode: Mode) {
     setSettings(s);
     setWordsById(new Map(allWords.map((w) => [w.id, w])));
     setPool(allWords.filter((w) => w.active));
-    setQueue(buildSessionQueue(parts, s.sessionSize));
+    const n = mini ? MINI_SIZE : s.sessionSize;
+    setSize(n);
+    setQueue(buildSessionQueue(parts, n));
     setNextDue(nextDueAt(allWords, allReviews, filter));
     filterRef.current = filter;
     setOutlook(await loadOutlook(filter, s));
@@ -123,7 +128,7 @@ export function useReviewSession(route: Route, mode: Mode) {
     setDone(newDone);
     setAnswered(null);
     setCardKey((k) => k + 1);
-    if (nextQueue.length === 0 || newDone >= settings.sessionSize) {
+    if (nextQueue.length === 0 || newDone >= size) {
       setFinished(true);
       requestSync('session');
       if (filterRef.current) loadOutlook(filterRef.current, settings).then(setOutlook);
@@ -171,11 +176,12 @@ export function useReviewSession(route: Route, mode: Mode) {
     setAnswered({ grade, nextQueue: rest });
   }
 
-  const total = settings ? Math.min(settings.sessionSize, done + queue.length) : 0;
+  const total = settings ? Math.min(size, done + queue.length) : 0;
 
   return {
     loading,
     settings,
+    mini,
     pool,
     current,
     word,

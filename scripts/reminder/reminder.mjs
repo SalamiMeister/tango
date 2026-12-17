@@ -12,7 +12,7 @@
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { sendNotification } from 'web-push';
-import { activity, decide, localDay, message, streakUntilYesterday, summary } from './reminderCore.mjs';
+import { activity, decide, decideWeekly, localDay, message, MINI_ACTION, streakUntilYesterday, summary, weeklyMessage, weekSummary } from './reminderCore.mjs';
 
 const dir = process.argv[2];
 const test = process.argv.includes('--test');
@@ -59,14 +59,25 @@ for (const d of devices) {
 
   const act = activity(snapshot, tz);
   const today = localDay(now, tz);
+  const hour = d.hour ?? 19;
+  const something = sum.due + sum.fresh > 0;
   let msg;
+  let weekly = false;
   if (test) {
-    msg = { title: 'Tango: Test 🔔', body: 'Erinnerungen funktionieren. ' + message({ idle: 1, streak: 0, sum }).body };
+    msg = { title: 'Tango: Test 🔔', body: 'Erinnerungen funktionieren. ' + message({ idle: 1, streak: 0, sum }).body, actions: [MINI_ACTION] };
   } else {
-    const r = decide({ now, tz, hour: d.hour ?? 19, lastSent: s.lastSent ?? null, lastActive: act.last, subscribedAt: d.created });
-    console.log(`${d.name ?? key}: ${r.send ? 'erinnern' : r.reason}${r.idle !== undefined ? ` (Pause: ${r.idle} ${r.idle === 1 ? 'Tag' : 'Tage'})` : ''}`);
-    if (!r.send) continue;
-    msg = message({ idle: r.idle, streak: streakUntilYesterday(act.days, today), sum });
+    const week = weekSummary(snapshot, now, tz);
+    if (d.weekly !== false && week.days > 0 && decideWeekly({ now, tz, hour, lastWeekly: s.lastWeekly ?? null })) {
+      // Sonntags: Wochenrückblick statt (nicht zusätzlich zur) Erinnerung
+      console.log(`${d.name ?? key}: Wochenrückblick (${week.days} Lerntage)`);
+      msg = { ...weeklyMessage(week, sum), actions: !week.practicedToday && something ? [MINI_ACTION] : [] };
+      weekly = true;
+    } else {
+      const r = decide({ now, tz, hour, lastSent: s.lastSent ?? null, lastActive: act.last, subscribedAt: d.created });
+      console.log(`${d.name ?? key}: ${r.send ? 'erinnern' : r.reason}${r.idle !== undefined ? ` (Pause: ${r.idle} ${r.idle === 1 ? 'Tag' : 'Tage'})` : ''}`);
+      if (!r.send) continue;
+      msg = { ...message({ idle: r.idle, streak: streakUntilYesterday(act.days, today), sum }), actions: something ? [MINI_ACTION] : [] };
+    }
   }
 
   try {
@@ -77,7 +88,7 @@ for (const d of devices) {
     });
     console.log(`  gesendet: ${msg.title} – ${msg.body}`);
     if (!test) {
-      state[key] = { ...s, lastSent: today, gone: false };
+      state[key] = { ...s, lastSent: today, gone: false, ...(weekly ? { lastWeekly: today } : {}) };
       changed = true;
     }
   } catch (e) {

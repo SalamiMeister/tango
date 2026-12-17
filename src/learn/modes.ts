@@ -4,7 +4,7 @@ import type { DirectionSetting, PartOfSpeech, Settings } from '../types';
 import type { SessionFilter } from '../lib/session';
 import type { Route } from '../router';
 
-export type Mode = 'karten' | 'auswahl' | 'tippen' | 'hoeren' | 'zuordnen';
+export type Mode = 'karten' | 'auswahl' | 'tippen' | 'hoeren' | 'zuordnen' | 'sprint';
 
 export const MODES: { id: Mode; label: string; short: string; fsrs: boolean }[] = [
   { id: 'karten', label: 'Karteikarten', short: 'Karten', fsrs: true },
@@ -12,7 +12,15 @@ export const MODES: { id: Mode; label: string; short: string; fsrs: boolean }[] 
   { id: 'tippen', label: 'Eintippen', short: 'Tippen', fsrs: true },
   { id: 'hoeren', label: 'Hören', short: 'Hören', fsrs: true },
   { id: 'zuordnen', label: 'Zuordnen (ohne Wertung)', short: 'Zuordnen', fsrs: false },
+  { id: 'sprint', label: '60-Sekunden-Sprint (ohne Wertung)', short: 'Sprint', fsrs: false },
 ];
+
+/** Mini-Runde für Tage ohne Lust: nur so viele Karten (fällige zuerst). */
+export const MINI_SIZE = 5;
+
+export function isMini(route: Route): boolean {
+  return route.query.get('mini') === '1';
+}
 
 export function modeFromRoute(route: Route): Mode {
   const m = route.query.get('modus');
@@ -45,10 +53,11 @@ export function extraNewPath(route: Route, count: number): string {
   return `/lernen?${q}`;
 }
 
-/** Adresse derselben Lerneinheit ohne Zusatz-Neue. */
+/** Adresse derselben Lerneinheit ohne Zusatz-Neue und ohne Mini-Runde. */
 export function regularPath(route: Route): string {
   const q = new URLSearchParams(route.query);
   q.delete('extraNeu');
+  q.delete('mini');
   const s = q.toString();
   return s ? `/lernen?${s}` : '/lernen';
 }

@@ -5,7 +5,7 @@ Läuft im Browser auf Handy und PC, funktioniert offline, lernt mit Spaced Repet
 
 Die verbindliche Planung steht in [SPEC.md](SPEC.md), technische Entscheidungen in [ENTSCHEIDUNGEN.md](ENTSCHEIDUNGEN.md).
 
-**Stand: Stufe 4** – Schnelleingabe, Import, Backup, Vokabelliste, Karteikarten mit FSRS, offlinefähig (Stufe 1); Synchronisation über ein privates GitHub-Repo, Multiple Choice, Eintippen, Hören, Zuordnen, Wischgesten (Stufe 2); Wörterbuch mit Vorschlägen beim Eingeben und Ergänzung beim Import, Lesen mit Beispielsätzen, eigenen Texten und KI-Prompt (Stufe 3); Statistik, Lesefortschritt mit FSRS („Heute lesen“), Schwierigkeitsstufen, Übersetzungsaufgaben DE → JP, Zusatzrunden über das Tagesziel hinaus (Stufe 4).
+**Stand: Stufe 5** – Schnelleingabe, Import, Backup, Vokabelliste, Karteikarten mit FSRS, offlinefähig (Stufe 1); Synchronisation über ein privates GitHub-Repo, Multiple Choice, Eintippen, Hören, Zuordnen, Wischgesten (Stufe 2); Wörterbuch mit Vorschlägen beim Eingeben und Ergänzung beim Import, Lesen mit Beispielsätzen, eigenen Texten und KI-Prompt (Stufe 3); Statistik, Lesefortschritt mit FSRS („Heute lesen“), Schwierigkeitsstufen, Übersetzungsaufgaben DE → JP, Zusatzrunden über das Tagesziel hinaus (Stufe 4); Lern-Erinnerungen per Push mit Wochenrückblick, Mini-Runde, 60-Sekunden-Sprint, Meilensteine und Sakura-Bäumchen (Stufe 5).
 
 Online: **https://salamimeister.github.io/tango/**
 
@@ -213,6 +213,10 @@ Die Anmeldung des Geräts liegt in `tango-push.json`, wann zuletzt erinnert wurd
 | Vokabeln | Suchen (auch per Romaji), filtern, antippen zum Bearbeiten, Häkchen für Massenbearbeitung. |
 | Lesen | **Beispielsätze**: Tatoeba-Sätze, die du mit deinen Vokabeln lesen kannst (Standard ≥ 90 % bekannt). **Meine Texte**: eigene Texte einfügen oder per „Prompt für KI“ von Claude schreiben lassen. Wort antippen → Lesung, Bedeutung, „Übernehmen“. Furigana ein/aus, Vorlesen, Übersetzung auf Tipp. |
 | Heute lesen | Jeden Tag 5 neue Sätze (einstellbar), die zu deinen Vokabeln passen – am liebsten mit genau einem neuen Wort – plus fällige Wiederholungen. Bewertung „Nicht verstanden / Teilweise / Verstanden / Leicht“ → FSRS plant die Wiederholung. Sicher verstandene Sätze kommen später als Übersetzungsaufgabe DE → JP (Selbstbewertung, getroffene Wörter werden markiert). Schwierigkeit leicht/mittel/schwer aus Länge, unbekannten Wörtern und Kanji. |
+| Sakura-Bäumchen | Auf dem Startbildschirm. Jedes gelernte Wort ist eine Knospe, jedes sichere Wort eine Blüte; der Baum wächst mit der Zahl gelernter Wörter (neue Vokabeln in der Liste ändern nichts, Pausen lassen ihn nicht schrumpfen). Antippen erklärt es. |
+| Mini-Runde | „Wenig Lust? Nur 5 Karten“ auf dem Startbildschirm oder als Knopf in der Erinnerung – zählt als Lerntag. |
+| Sprint | 60 Sekunden Multiple Choice mit Bonus für Ketten richtiger Antworten und Rekord; ohne Einfluss auf die Lernplanung. |
+| Meilensteine | Kleine Feier, wenn du z. B. 100 Wörter kennengelernt hast oder eine Lektion komplett ist; Übersicht und nächste Ziele in der Statistik. |
 | Statistik | Lerntage-Kalender, Serie, ausgelassene Tage, Fortschritt neu/lernt/sicher (gesamt und je Lektion), neue Vokabeln pro Woche, Trefferquote, Lesefortschritt, Vorschau der nächsten 7 Tage. Über „Statistik ansehen“ auf dem Startbildschirm oder unter „Mehr“. |
 | Mehr → Wörterbuch & Lesedaten | Wörterbuch (~1 MB) laden – danach Vorschläge beim Tippen. Optional erweitertes Wörterbuch (~15 MB), Beispielsätze (~5 MB), Textanalyse (~17 MB, für eigene Texte). |
 | Mehr | Tageslimit, Einheitsgröße, Richtung, Farbschema, Backup. |

@@ -127,3 +127,66 @@ export function message({ idle, streak, sum }) {
     body: `Seit ${weeks} Wochen Pause. Deine Vokabeln sind noch da – eine kurze Runde bringt dich wieder rein.`,
   };
 }
+
+// ---------------------------------------------------------------------------
+// Wochenrückblick: sonntags ab der gewünschten Uhrzeit, wenn in der Woche geübt wurde.
+
+/** Wochentag 1 (Montag) … 7 (Sonntag) in einer Zeitzone. */
+export function localWeekday(t, tz) {
+  const d = new Intl.DateTimeFormat('en-US', { timeZone: tz, weekday: 'short' }).format(t);
+  return ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(d) + 1;
+}
+
+/** Was in dieser Woche (Montag bis heute) passiert ist. */
+export function weekSummary(snapshot, now, tz) {
+  const today = localDay(now, tz);
+  const monday = shiftDay(today, -(localWeekday(now, tz) - 1));
+  const inWeek = (t) => localDay(t, tz) >= monday;
+  const days = new Set();
+  let ratings = 0;
+  const newWords = new Set();
+  let sentences = 0;
+  for (const r of snapshot.reviews ?? []) {
+    if (r.deleted) continue;
+    const h = r.history ?? [];
+    for (const e of h) {
+      if (!inWeek(e.t)) continue;
+      ratings++;
+      days.add(localDay(e.t, tz));
+    }
+    if (h.length && inWeek(h[0].t)) newWords.add(r.word_id);
+  }
+  for (const c of snapshot.reading ?? []) {
+    if (c.deleted) continue;
+    const h = c.history ?? [];
+    for (const e of h) {
+      if (!inWeek(e.t)) continue;
+      ratings++;
+      days.add(localDay(e.t, tz));
+    }
+    if (c.direction === 'jp_de' && h.length && inWeek(h[0].t)) sentences++;
+  }
+  return { days: days.size, ratings, newWords: newWords.size, sentences, practicedToday: days.has(today) };
+}
+
+/** Ist heute (Sonntag) der Wochenrückblick dran? */
+export function decideWeekly({ now, tz, hour, lastWeekly }) {
+  const h = localHour(now, tz);
+  return localWeekday(now, tz) === 7 && h >= hour && h <= LATEST_HOUR && lastWeekly !== localDay(now, tz);
+}
+
+export function weeklyMessage(week, sum) {
+  const parts = [
+    `${plural(week.days, 'Lerntag', 'Lerntage')}`,
+    `${plural(week.ratings, 'Karte', 'Karten')}`,
+  ];
+  if (week.newWords) parts.push(`${plural(week.newWords, 'neues Wort', 'neue Wörter')}`);
+  if (week.sentences) parts.push(`${plural(week.sentences, 'Satz', 'Sätze')} gelesen`);
+  let body = `${parts.join(', ')}.`;
+  if (week.newWords) body += ` Dein Bäumchen hat ${plural(week.newWords, 'neue Knospe', 'neue Knospen')} 🌸`;
+  if (!week.practicedToday && sum.due) body += ` Heute warten noch ${plural(sum.due, 'Karte', 'Karten')}.`;
+  return { title: week.days >= 5 ? 'Starke Woche! 🎉' : 'Deine Woche 🌸', body };
+}
+
+/** Knopf „Nur 5 Karten“ in der Benachrichtigung (öffnet die Mini-Runde). */
+export const MINI_ACTION = { action: 'mini', title: 'Nur 5 Karten', url: './#/lernen?mini=1' };
